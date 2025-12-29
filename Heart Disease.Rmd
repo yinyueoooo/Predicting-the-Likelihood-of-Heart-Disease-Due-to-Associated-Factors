@@ -1,0 +1,189 @@
+---
+title: "Predicting the Likelihood of Heart Disease Due to Associated
+Factors"
+author: "YUE YIN"
+date: "2024-03-11"
+output: pdf_document
+---
+```{r}
+library(ggplot2)
+library(tidyverse)
+```
+
+```{r}
+heart_failure_data <- read.csv("heart.csv")
+#heart_failure_data
+```
+
+```{r}
+mydata <- select(heart_failure_data,Age, ChestPainType,RestingBP,Cholesterol,MaxHR,Oldpeak,HeartDisease)
+#re-classify the ChestPainType as Symptomatic and Aymptomatic
+mydata$ChestPainType[mydata$ChestPainType %in% c("ATA", "NAP", "TA")] <- "SYM"
+#mydata
+```
+
+```{r}
+#summary tables for each numerical variables
+summary(mydata[c("Age", "RestingBP",  "Cholesterol", "MaxHR", "Oldpeak")])
+```
+```{r}
+std_dev_Age <- sd(mydata$Age, na.rm = TRUE)
+std_dev_RestingBP <- sd(mydata$RestingBP, na.rm = TRUE)
+std_dev_Cholesterol <- sd(mydata$Cholesterol, na.rm = TRUE)
+std_dev_MaxHR <- sd(mydata$MaxHR, na.rm = TRUE)
+std_dev_Oldpeak <- sd(mydata$Oldpeak, na.rm = TRUE)
+print(std_dev_Age)
+print(std_dev_RestingBP)
+print(std_dev_Cholesterol)
+print(std_dev_MaxHR)
+print(std_dev_Oldpeak)
+```
+
+```{r}
+#summary tables for each categorical variables
+categorical_variables_ChestPainType <- table(mydata$ChestPainType)
+categorical_variables_ChestPainType
+
+categorical_variables_HeartDisease <- table(mydata$HeartDisease)
+categorical_variables_HeartDisease
+
+```
+```{r}
+#covert the factors in the "ChestPainType"type as 0 and 1
+mydata$ChestPainType <- ifelse(mydata$ChestPainType == "ASY",1,0)
+#mydata
+```
+
+\newpage
+```{r}
+#histogram
+
+ggplot(mydata, aes(x=Age)) + geom_histogram(binwidth=5, fill="blue",
+color="black") + labs(title="Age Distribution")
+
+ggplot(mydata, aes(x=RestingBP)) + geom_histogram(binwidth=10, fill="red",
+color="black") + labs(title="Resting Blood Pressure Distribution")
+
+ggplot(mydata, aes(x=Cholesterol)) + geom_histogram(binwidth=20, fill="green", 
+color="black") + labs(title="Cholesterol Distribution")
+
+ggplot(mydata, aes(x=MaxHR)) + geom_histogram(binwidth=10, fill="purple", 
+color="black") + labs(title="Maximum Heart Rate Distribution")
+
+ggplot(mydata, aes(x=Oldpeak)) + geom_histogram(binwidth=0.5, fill="orange",
+color="black") + labs(title="Oldpeak Distribution")
+```
+\newpage
+```{r}
+#box_plot 
+ggplot(mydata, aes(x = factor(HeartDisease), y = Age, 
+                   fill = factor(HeartDisease))) +
+  geom_boxplot() +
+  labs(title = "Boxplot of Age by HeartDisease Outcome",
+       x = "Heart Disease",
+       y = "Age") +
+  theme_minimal()
+
+ggplot(mydata, aes(x = factor(HeartDisease), y = RestingBP, 
+                   fill = factor(HeartDisease))) +
+  geom_boxplot() +
+  labs(title = "Boxplot of RestingBP by HeartDisease Outcome",
+       x = "Heart Disease",
+       y = "RestingBP") +
+  theme_minimal()
+
+ggplot(mydata, aes(x = factor(HeartDisease), y = Cholesterol, 
+                   fill = factor(HeartDisease))) +
+  geom_boxplot() +
+  labs(title = "Boxplot of Cholesterol by HeartDisease Outcome",
+       x = "Heart Disease",
+       y = "Cholesterol") +
+  theme_minimal()
+
+ggplot(mydata, aes(x = factor(HeartDisease), y = MaxHR, 
+                   fill = factor(HeartDisease))) +
+  geom_boxplot() +
+  labs(title = "Boxplot of MaxHR by HeartDisease Outcome",
+       x = "Heart Disease",
+       y = "MaxHR") +
+  theme_minimal()
+
+ggplot(mydata, aes(x = factor(HeartDisease), y = Oldpeak, 
+                   fill = factor(HeartDisease))) +
+  geom_boxplot() +
+  labs(title = "Boxplot of Oldpeak by HeartDisease Outcome",
+       x = "Heart Disease",
+       y = "Oldpeak") +
+  theme_minimal()
+```
+
+\newpage
+```{r}
+ggplot(mydata, aes(x=factor(HeartDisease))) + 
+  geom_bar(fill="lightblue") +
+  labs(title="Distribution of ChestPainType", x="ChestPainType", y="Count") +
+  scale_x_discrete(labels=c("0"="Symptomatic", "1" = "Asymptomatic"))
+
+ggplot(mydata, aes(x=factor(HeartDisease))) + 
+  geom_bar(fill="lightgreen") +
+  labs(title="Distribution of Heart Disease", x="Heart Disease", y="Count") +
+  scale_x_discrete(labels=c("0"="No Heart Disease", "1"="Heart Disease"))
+```
+
+
+
+\newpage
+```{r}
+##Assumption of Outcome
+#Assume that the variable "HeartDisease" is the binary response variable
+ggplot(mydata, aes(x=factor(HeartDisease))) + 
+  geom_bar(fill="lightpink") +
+  labs(title="Distribution of Heart Disease", x="Heart Disease", y="Count") +
+  scale_x_discrete(labels=c("0"="No Heart Disease", "1"="Heart Disease"))
+
+```
+\newpage
+```{r}
+#install.packages("readr")
+library(readr)
+library(ggplot2)
+# Fit a logistic regression model
+# Replace 'Outcome' with your actual outcome variable and include your predictors
+model <- glm(HeartDisease ~ Age + ChestPainType + RestingBP + Cholesterol + 
+               MaxHR, family = binomial, data = mydata)
+
+# Predict log odds using the model
+mydata$log_odds_predicted <- predict(model, type = "link")
+
+# For each continuous predictor, plot it against the predicted log odds
+# Plot for 'Age'
+ggplot(mydata, aes(x = Age, y = log_odds_predicted)) +
+  geom_point() +
+  geom_smooth(method = "loess", color = "blue") +
+  labs(title = "Predicted Log Odds vs. Age", x = "Age", y = "Predicted Log Odds")
+
+ggplot(mydata, aes(x = RestingBP, y = log_odds_predicted)) +
+  geom_point() +
+  geom_smooth(method = "loess", color = "blue") +
+  labs(title = "Predicted Log Odds vs. RestingBP", x = "RestingBP", y = "Predicted Log Odds")
+
+ggplot(mydata, aes(x = Cholesterol, y = log_odds_predicted)) +
+  geom_point() +
+  geom_smooth(method = "loess", color = "blue") +
+  labs(title = "Predicted Log Odds vs. Cholesterol", x = "Cholesterol", y = "Predicted Log Odds")
+
+ggplot(mydata, aes(x = MaxHR, y = log_odds_predicted)) +
+  geom_point() +
+  geom_smooth(method = "loess", color = "blue") +
+  labs(title = "Predicted Log Odds vs. MaxHR", x = "MaxHR", y = "Predicted Log Odds")
+
+ggplot(mydata, aes(x = Oldpeak, y = log_odds_predicted)) +
+  geom_point() +
+  geom_smooth(method = "loess", color = "blue") +
+  labs(title = "Predicted Log Odds vs. Oldpeak", x = "Oldpeak", y = "Predicted Log Odds")
+
+
+```
+
+
+
